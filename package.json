@@ -1,0 +1,13 @@
+{
+  "name": "rea1-bot",
+  "version": "1.0.0",
+  "private": true,
+  "main": "presence-manager.js",
+  "scripts": {
+    "start": "node presence-manager.js",
+    "check": "node server-check.js"
+  },
+  "dependencies": {
+    "bedrock-protocol": "latest"
+  }
+}
