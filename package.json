@@ -4,10 +4,9 @@
   "private": true,
   "main": "presence-manager.js",
   "scripts": {
-    "start": "node presence-manager.js",
-    "check": "node server-check.js"
+    "start": "node presence-manager.js"
   },
   "dependencies": {
-    "bedrock-protocol": "latest"
+    "bedrock-protocol": "3.62.0"
   }
 }
