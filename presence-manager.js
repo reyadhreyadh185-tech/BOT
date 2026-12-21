@@ -1,6 +1,5 @@
 'use strict';
 
-const { checkServer, CHECK_INTERVAL_MS } = require('./server-check');
 const { joinServer } = require('./bot-join');
 
 let client = null;
@@ -13,26 +12,21 @@ function isBotInside() {
 
 function safeDisconnect(c) {
   if (!c) return;
-
   try {
-    if (typeof c.disconnect === 'function') {
-      c.disconnect();
-    } else if (typeof c.close === 'function') {
-      c.close();
-    }
-  } catch (error) {
-    console.error('[MAIN] خطأ أثناء فصل البوت:', error.message);
+    if (typeof c.disconnect === 'function') c.disconnect();
+    else if (typeof c.close === 'function') c.close();
+  } catch (e) {
+    console.error('[MAIN] خطأ أثناء فصل البوت:', e.message);
   }
 }
 
 function waitForJoinOrFail(c, timeoutMs) {
   return new Promise((resolve, reject) => {
     let done = false;
-
     const timer = setTimeout(() => {
       if (done) return;
       done = true;
-      reject(new Error('انتهت مهلة دخول البوت'));
+      reject(new Error('انتهت مهلة محاولة الدخول'));
     }, timeoutMs);
 
     const ok = () => {
@@ -42,42 +36,33 @@ function waitForJoinOrFail(c, timeoutMs) {
       resolve();
     };
 
-    const fail = (error) => {
+    const fail = (err) => {
       if (done) return;
       done = true;
       clearTimeout(timer);
-      reject(error instanceof Error ? error : new Error(String(error)));
+      reject(err instanceof Error ? err : new Error(String(err)));
     };
 
     c.once('join', ok);
     c.once('error', fail);
-    c.once('disconnect', () => fail(new Error('البوت انقطع قبل الدخول')));
+    c.once('disconnect', () => fail(new Error('انقطع قبل الدخول')));
   });
 }
 
-async function tryJoinIfServerOnline() {
+async function tryJoin() {
   if (joining || isBotInside()) return;
-
   joining = true;
 
   try {
-    const status = await checkServer();
-
-    if (!status.online) {
-      console.log('[MAIN] السيرفر مطفأ، لن يتم إدخال البوت');
-      return;
-    }
-
-    console.log('[MAIN] السيرفر شغال، جاري إدخال البوت');
-
+    console.log('[MAIN] محاولة الدخول إلى السيرفر...');
     const newClient = joinServer();
     client = newClient;
 
-    await waitForJoinOrFail(newClient, 30000);
+    await waitForJoinOrFail(newClient, 15000); // 15 ثانية مهلة
 
-    console.log('[MAIN] البوت دخل السيرفر');
+    console.log('[MAIN] البوت دخل السيرفر بنجاح');
   } catch (error) {
-    console.error('[MAIN] فشل إدخال البوت:', error.message);
+    console.log('[MAIN] فشل الدخول (السيرفر مطفأ أو غير جاهز):', error.message);
     safeDisconnect(client);
     client = null;
   } finally {
@@ -98,7 +83,7 @@ async function tick() {
     client = null;
   }
 
-  await tryJoinIfServerOnline();
+  await tryJoin();
 }
 
 function shutdown() {
@@ -112,20 +97,15 @@ process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 
 (async function main() {
-  console.log('[MAIN] بدء مراقبة البوت');
-
+  console.log('[MAIN] بدء مراقبة البوت (وضع المحاولة المباشرة)');
   while (!shuttingDown) {
     try {
       await tick();
-    } catch (error) {
-      console.error(
-        '[MAIN] خطأ في الحلقة:',
-        error && error.message ? error.message : error
-      );
+    } catch (e) {
+      console.error('[MAIN] خطأ في الحلقة:', e && e.message ? e.message : e);
     }
-
     if (!shuttingDown) {
-      await new Promise(resolve => setTimeout(resolve, CHECK_INTERVAL_MS));
+      await new Promise(r => setTimeout(r, 20000));
     }
   }
 })();
