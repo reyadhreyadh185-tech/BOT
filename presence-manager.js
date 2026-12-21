@@ -58,7 +58,7 @@ async function tryJoin() {
     const newClient = joinServer();
     client = newClient;
 
-    await waitForJoinOrFail(newClient, 15000); // 15 ثانية مهلة
+    await waitForJoinOrFail(newClient, 30000);
 
     console.log('[MAIN] البوت دخل السيرفر بنجاح');
   } catch (error) {
